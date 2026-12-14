@@ -20,7 +20,10 @@ from PIL import Image
 from transformers import AutoModel, AutoConfig
 import os
 import csv
+import shutil
 import tempfile
+import threading
+from collections import OrderedDict, deque
 
 # ── CONFIG ────────────────────────────────────────────────────────────────────
 # For HuggingFace ZeroGPU deployment, uncomment:
@@ -165,15 +168,15 @@ class Mask2FormerSwinB(nn.Module):
             out_features=["stage1", "stage2", "stage3", "stage4"],
         )
         config = Mask2FormerConfig(backbone_config=backbone, num_labels=num_classes, num_queries=num_queries)
+        self.num_classes = num_classes
         self.model = Mask2FormerForUniversalSegmentation(config)
 
     def forward(self, images):
-        H, W = images.shape[-2:]
-        out  = self.model(pixel_values=images.repeat(1, 3, 1, 1))
-        cls  = out.class_queries_logits.softmax(dim=-1)[..., :-1]        # (B, Q, C), drop no-object
-        mask = out.masks_queries_logits.sigmoid()                       # (B, Q, h, w)
-        seg  = torch.einsum("bqc,bqhw->bchw", cls, mask)
-        return F.interpolate(seg, size=(H, W), mode="bilinear", align_corners=False)
+        H, W  = images.shape[-2:]
+        out   = self.model(pixel_values=images.expand(-1, 3, -1, -1))
+        cls   = out.class_queries_logits[..., :self.num_classes].softmax(dim=-1)  # (B, Q, C), drop no-object before softmax
+        masks = F.interpolate(out.masks_queries_logits, size=(H, W), mode="bilinear", align_corners=False)
+        return torch.einsum("bqc,bqhw->bchw", cls, masks.sigmoid())
 
 
 def _build_fpn(num_classes):
@@ -244,7 +247,9 @@ SCHEMES = {
     ),
 }
 
-_MODEL_CACHE = {}
+_MODEL_CACHE = OrderedDict()
+_MODEL_LOCK  = threading.Lock()
+_MAX_CACHED_MODELS = 2
 
 def get_model(name, scheme="5"):
     """Lazily download, build, and cache the selected model. Returns None on failure (demo mode)."""
@@ -252,35 +257,42 @@ def get_model(name, scheme="5"):
     if name not in cfg["models"]:
         name = cfg["default"]
     key = (scheme, name)
-    if key in _MODEL_CACHE:
-        return _MODEL_CACHE[key]
-    filename, builder = cfg["models"][name]
-    try:
-        local_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", filename)
-        if os.path.exists(local_path):                      # local copy (e.g. for testing before upload)
-            print(f"Using local weights {local_path}")
-            model_path = local_path
-        else:
-            from huggingface_hub import hf_hub_download
-            print(f"Downloading {filename} from {MODEL_REPO}...")
-            model_path = hf_hub_download(repo_id=MODEL_REPO, filename=filename)
-        model      = builder(cfg["num_classes"])
-        checkpoint = torch.load(model_path, map_location=DEVICE, weights_only=False)
-        state_dict = checkpoint.get("model_state_dict", checkpoint)
-        result     = model.load_state_dict(state_dict, strict=False)
-        if result.missing_keys or result.unexpected_keys:
-            print(f"  Note: {len(result.missing_keys)} missing / {len(result.unexpected_keys)} unexpected key(s).")
-        if cfg["check_keys"]:
-            real_missing = [k for k in result.missing_keys if "criterion" not in k]
-            if real_missing:
-                raise RuntimeError(f"{len(real_missing)} weight(s) missing from {filename}, e.g. {real_missing[:2]}")
-        model.eval().to(DEVICE)
-        print(f"'{name}' ({cfg['tab']}) loaded on {DEVICE}.")
-        _MODEL_CACHE[key] = model
-        return model
-    except Exception as e:
-        print(f"WARNING: Could not load '{name}' ({cfg['tab']}) — {e}. Running in demo mode.")
-        return None
+    with _MODEL_LOCK:
+        if key in _MODEL_CACHE:
+            _MODEL_CACHE.move_to_end(key)
+            return _MODEL_CACHE[key]
+        filename, builder = cfg["models"][name]
+        try:
+            local_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", filename)
+            if os.path.exists(local_path):                      # local copy (e.g. for testing before upload)
+                print(f"Using local weights {local_path}")
+                model_path = local_path
+            else:
+                from huggingface_hub import hf_hub_download
+                print(f"Downloading {filename} from {MODEL_REPO}...")
+                model_path = hf_hub_download(repo_id=MODEL_REPO, filename=filename)
+            model      = builder(cfg["num_classes"])
+            checkpoint = torch.load(model_path, map_location=DEVICE, weights_only=False)
+            state_dict = checkpoint.get("model_state_dict", checkpoint)
+            result     = model.load_state_dict(state_dict, strict=False)
+            if result.missing_keys or result.unexpected_keys:
+                print(f"  Note: {len(result.missing_keys)} missing / {len(result.unexpected_keys)} unexpected key(s).")
+            if cfg["check_keys"]:
+                real_missing = [k for k in result.missing_keys if "criterion" not in k]
+                if real_missing:
+                    raise RuntimeError(f"{len(real_missing)} weight(s) missing from {filename}, e.g. {real_missing[:2]}")
+            model.eval().to(DEVICE)
+            while len(_MODEL_CACHE) >= _MAX_CACHED_MODELS:
+                _evicted_key, _evicted_model = _MODEL_CACHE.popitem(last=False)
+                del _evicted_model
+                if DEVICE.type == "cuda":
+                    torch.cuda.empty_cache()
+            print(f"'{name}' ({cfg['tab']}) loaded on {DEVICE}.")
+            _MODEL_CACHE[key] = model
+            return model
+        except Exception as e:
+            print(f"WARNING: Could not load '{name}' ({cfg['tab']}) — {e}. Running in demo mode.")
+            return None
 
 
 # ── IMAGE HELPERS ─────────────────────────────────────────────────────────────
@@ -291,7 +303,11 @@ def to_gray8(image: Image.Image) -> np.ndarray:
     0.5–99.5 percentile range of the slice; ordinary 8-bit / RGB images are simply converted to grey."""
     if image.mode in _HIGH_BIT_MODES:
         a = np.array(image, dtype=np.float32)
-        lo, hi = np.percentile(a, [0.5, 99.5])
+        finite = a[np.isfinite(a)]
+        if finite.size == 0:
+            return np.zeros(a.shape, dtype=np.uint8)
+        lo, hi = np.percentile(finite, [0.5, 99.5])
+        a = np.nan_to_num(a, nan=float(lo), posinf=float(hi), neginf=float(lo))
         hi = max(float(hi), float(lo) + 1e-6)
         return (np.clip((a - lo) / (hi - lo), 0, 1) * 255).astype(np.uint8)
     return np.array(image.convert("L"))
@@ -392,8 +408,20 @@ def area_stats(mask_array: np.ndarray, scheme: str = "5") -> list:
     counts = np.bincount(mask_array.ravel(), minlength=cfg["num_classes"])
     return _stat_rows(counts, mask_array.size, cfg)
 
+_EXPORT_DIRS = deque()
+_EXPORT_LOCK = threading.Lock()
+_MAX_EXPORT_DIRS = 40
+
+def _make_export_path(filename: str) -> str:
+    d = tempfile.mkdtemp(prefix="leafct_")
+    with _EXPORT_LOCK:
+        _EXPORT_DIRS.append(d)
+        while len(_EXPORT_DIRS) > _MAX_EXPORT_DIRS:
+            shutil.rmtree(_EXPORT_DIRS.popleft(), ignore_errors=True)
+    return os.path.join(d, filename)
+
 def save_csv(rows: list, headers: list, filename: str) -> str:
-    path = os.path.join(tempfile.mkdtemp(), filename)
+    path = _make_export_path(filename)
     with open(path, "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(headers)
@@ -401,12 +429,12 @@ def save_csv(rows: list, headers: list, filename: str) -> str:
     return path
 
 def save_image(img: Image.Image, filename: str) -> str:
-    path = os.path.join(tempfile.mkdtemp(), filename)
+    path = _make_export_path(filename)
     img.save(path)
     return path
 
 def save_tiff_stack(images: list, filename: str) -> str:
-    path = os.path.join(tempfile.mkdtemp(), filename)
+    path = _make_export_path(filename)
     images[0].save(path, save_all=True, append_images=images[1:])
     return path
 
@@ -455,10 +483,11 @@ def preview_and_store_stack(f):
         return None, None, "Please upload a TIFF stack file."
     filepath = f.name if hasattr(f, "name") else f
     try:
-        tiff = Image.open(filepath)
-        n    = getattr(tiff, "n_frames", 1)
-        tiff.seek(n // 2)
-        return _display_rgb(tiff.copy()), filepath, f"Stack uploaded ({n} slices) — Click 'Run Segmentation on Stack'."
+        with Image.open(filepath) as tiff:
+            n = getattr(tiff, "n_frames", 1)
+            tiff.seek(n // 2)
+            preview = _display_rgb(tiff.copy())
+        return preview, filepath, f"Stack uploaded ({n} slices) — Click 'Run Segmentation on Stack'."
     except Exception as e:
         return None, None, f"Error reading stack: {e}"
 
@@ -474,66 +503,65 @@ def run_segmentation_stack(stack_path, model_label: str = None, scheme: str = "5
     except Exception as e:
         raise gr.Error(f"Could not open file: {e}")
 
-    n_frames = getattr(tiff, "n_frames", 1)
-    mid_idx  = n_frames // 2
-    print(f"Stack: {n_frames} slice(s).")
+    with tiff:
+        n_frames = getattr(tiff, "n_frames", 1)
+        mid_idx  = n_frames // 2
+        print(f"Stack: {n_frames} slice(s).")
 
-    model = get_model(cfg["label_to_model"].get(model_label, cfg["default"]), scheme)
-    if model is None:
-        tiff.seek(mid_idx)
-        ph    = _display_rgb(tiff.copy())
-        empty = _na_rows(cfg)
-        return (
-            ph, ph, overlay_mask(ph, ph),
-            empty,
-            save_csv(empty, ["Class", "Voxels", "Volume %"],           "volume_stats.csv"),
-            save_csv([],    ["Slice", "Class", "Pixels", "Percentage"], "area_per_slice.csv"),
-            save_image(ph, "label.png"),
-            save_image(ph, "color_mask.png"),
-            save_image(ph, "overlay.png"),
-            f"Demo mode — Showed slice {mid_idx + 1} of {n_frames}, no model loaded.",
-        )
+        model = get_model(cfg["label_to_model"].get(model_label, cfg["default"]), scheme)
+        if model is None:
+            tiff.seek(mid_idx)
+            ph    = _display_rgb(tiff.copy())
+            empty = _na_rows(cfg)
+            return (
+                ph, ph, overlay_mask(ph, ph),
+                empty,
+                save_csv(empty, ["Class", "Voxels", "Volume %"],           "volume_stats.csv"),
+                save_csv([],    ["Slice", "Class", "Pixels", "Percentage"], "area_per_slice.csv"),
+                save_image(ph, "label.png"),
+                save_image(ph, "color_mask.png"),
+                save_image(ph, "overlay.png"),
+                f"Demo mode — Showed slice {mid_idx + 1} of {n_frames}, no model loaded.",
+            )
 
-    try:
-        total_counts = np.zeros(nc, dtype=np.int64)
-        per_slice_data, label_imgs, color_masks, overlays = [], [], [], []
-        mid_label = mid_color = mid_overlay = None
+        try:
+            total_counts = np.zeros(nc, dtype=np.int64)
+            perslice_rows, label_imgs, color_masks, overlays = [], [], [], []
+            mid_label = mid_color = mid_overlay = None
 
-        for i in range(n_frames):
-            tiff.seek(i)
-            slice_img        = tiff.copy()
-            mask_array       = run_patch_inference(model, slice_img, scheme)
-            label_img, color = mask_to_images(mask_array, scheme)
-            ovl              = overlay_mask(slice_img, color)
+            for i in range(n_frames):
+                tiff.seek(i)
+                slice_img        = tiff.copy()
+                mask_array       = run_patch_inference(model, slice_img, scheme)
+                label_img, color = mask_to_images(mask_array, scheme)
+                ovl              = overlay_mask(slice_img, color)
 
-            total_counts += np.bincount(mask_array.ravel(), minlength=nc)
-            per_slice_data.append((i, mask_array))
-            label_imgs.append(label_img)
-            color_masks.append(color)
-            overlays.append(ovl)
+                counts = np.bincount(mask_array.ravel(), minlength=nc)
+                total_counts += counts
+                for name, n_px, pct in _stat_rows(counts, mask_array.size, cfg):
+                    perslice_rows.append([i + 1, name, n_px, pct])
 
-            if i == mid_idx:
-                mid_label, mid_color, mid_overlay = label_img, color, ovl
+                label_imgs.append(label_img)
+                color_masks.append(color)
+                overlays.append(ovl)
 
-        stats = _stat_rows(total_counts, int(total_counts.sum()), cfg)
-        perslice_rows = []
-        for idx, ma in per_slice_data:
-            counts = np.bincount(ma.ravel(), minlength=nc)
-            for name, n_px, pct in _stat_rows(counts, ma.size, cfg):
-                perslice_rows.append([idx + 1, name, n_px, pct])
+                if i == mid_idx:
+                    mid_label, mid_color, mid_overlay = label_img, color, ovl
 
-        return (
-            mid_label, mid_color, mid_overlay,
-            stats,
-            save_csv(stats,         ["Class", "Voxels", "Volume %"],           "volume_stats.csv"),
-            save_csv(perslice_rows, ["Slice", "Class", "Pixels", "Percentage"], "area_per_slice.csv"),
-            save_tiff_stack(label_imgs,  "label_all_slices.tif"),
-            save_tiff_stack(color_masks, "color_all_slices.tif"),
-            save_tiff_stack(overlays,    "overlay_all_slices.tif"),
-            f"Done — {n_frames} slices processed, showing middle slice ({mid_idx + 1}).",
-        )
-    except Exception as e:
-        raise gr.Error(f"Stack inference failed: {e}")
+            stats = _stat_rows(total_counts, int(total_counts.sum()), cfg)
+
+            return (
+                mid_label, mid_color, mid_overlay,
+                stats,
+                save_csv(stats,         ["Class", "Voxels", "Volume %"],           "volume_stats.csv"),
+                save_csv(perslice_rows, ["Slice", "Class", "Pixels", "Percentage"], "area_per_slice.csv"),
+                save_tiff_stack(label_imgs,  "label_all_slices.tif"),
+                save_tiff_stack(color_masks, "color_all_slices.tif"),
+                save_tiff_stack(overlays,    "overlay_all_slices.tif"),
+                f"Done — {n_frames} slices processed, showing middle slice ({mid_idx + 1}).",
+            )
+        except Exception as e:
+            raise gr.Error(f"Stack inference failed: {e}")
 
 
 # ── CSS ───────────────────────────────────────────────────────────────────────
@@ -581,10 +609,18 @@ h2 { font-size: 1.9rem !important; color: var(--c-green) !important; }
 h3, h4 { font-size: 1.3rem !important; color: var(--c-green) !important; }
 
 /* color first = Firefox fallback; -webkit-text-fill-color = Chrome/Safari */
-p, label, span, td, th, strong, b, em {
+p, li, label, span, td, th, strong, b, em {
     font-size: 1.0625rem !important;
     color: var(--c-text) !important;
     -webkit-text-fill-color: var(--c-text) !important;
+}
+.header-list {
+    margin: 6px 0 10px 0 !important;
+    padding-left: 22px !important;
+    list-style-type: disc !important;
+}
+.header-list li {
+    margin-bottom: 4px !important;
 }
 .label-wrap span, label span {
     font-size: 1.0625rem !important;
@@ -1033,11 +1069,21 @@ def load_uploaded_file(f):
     """Open an uploaded file into a PIL Image, forcing full load before temp cleanup."""
     if f is None:
         return None, gr.update()
-    img = Image.open(f.name)
-    img.load()   # force read into memory — temp file may be deleted after return
-    if img.mode in _HIGH_BIT_MODES:                      # raw 16/32-bit slice: show it as 8-bit
-        img = Image.fromarray(to_gray8(img))
-    return img, "Image uploaded — Click 'Run Segmentation' to process."
+    filepath = f.name if hasattr(f, "name") else f
+    try:
+        with Image.open(filepath) as raw:
+            raw.load()   # force read into memory — temp file may be deleted after return
+            if raw.mode in _HIGH_BIT_MODES:                  # raw 16/32-bit slice: show it as 8-bit
+                img = Image.fromarray(to_gray8(raw))
+            else:
+                img = raw.copy()
+        return img, "Image uploaded — Click 'Run Segmentation' to process."
+    except Exception as e:
+        return None, f"Error reading image: {e}"
+
+def _load_example_image(path: str):
+    with Image.open(path) as img:
+        return img.convert("L"), "Image loaded — Click 'Run Segmentation' to process."
 
 
 # ── GRADIO UI ─────────────────────────────────────────────────────────────────
@@ -1173,10 +1219,9 @@ def build_section(scheme: str):
 
             # ── Events
             input_file.upload(fn=load_uploaded_file, inputs=[input_file], outputs=[input_image, status])
-            input_image.change(
-                fn=lambda img: "Image loaded — Click 'Run Segmentation' to process." if img is not None else gr.update(),
-                inputs=[input_image],
-                outputs=[status],
+            input_file.clear(
+                fn=lambda: (None, "Ready — Please upload a CT scan and click Run."),
+                outputs=[input_image, status],
             )
             run_event = submit_btn.click(
                 fn=_run,
@@ -1190,7 +1235,7 @@ def build_section(scheme: str):
             )
             for btn, (path, _) in zip(example_btns, EXAMPLE_PATHS):
                 btn.click(
-                    fn=lambda p=path: (Image.open(p).convert("L"), "Image loaded — Click 'Run Segmentation' to process."),
+                    fn=lambda p=path: _load_example_image(p),
                     outputs=[input_image, status],
                 )
 
@@ -1220,7 +1265,7 @@ def build_section(scheme: str):
                 stack_submit_btn = gr.Button("Run Segmentation on Stack", variant="primary", elem_id=eid("stack-run-btn"))
                 stack_clear_btn  = gr.Button("Clear", variant="secondary")
 
-            gr.HTML("<h2>Example Stacks</h2><p>Click a stack'name below to load it.</p>")
+            gr.HTML("<h2>Example Stacks</h2><p>Click a stack's name below to load it.</p>")
             with gr.Row(elem_id=eid("stack-example-gallery")):
                 stack_example_btns = []
                 for _, preview, name in STACK_EXAMPLE_PATHS:
@@ -1246,6 +1291,10 @@ def build_section(scheme: str):
             stack_file.upload(
                 fn=preview_and_store_stack,
                 inputs=[stack_file],
+                outputs=[stack_preview, stack_path_state, status],
+            )
+            stack_file.clear(
+                fn=lambda: (None, None, "Ready — Please upload a CT stack and click Run."),
                 outputs=[stack_preview, stack_path_state, status],
             )
             stack_run_event = stack_submit_btn.click(
@@ -1275,14 +1324,12 @@ with gr.Blocks(**blocks_kwargs) as demo:
         <img src="https://leafctwebapp.goatcounter.com/count?p=/huggingface-space&t=Leaf%20CT%20Segmentation%20Webapp"
              alt="" width="1" height="1" style="position:absolute; left:-9999px; width:1px; height:1px;">
         <h1>Leaf CT Scan Segmentation</h1>
-        <p>Automatically segment leaf micro-CT scans with transformer-based models. Choose a segmentation tab below:
-        <strong>5 Classes</strong> offers four models (Mask2Former/Swin-B, SegFormer-B4, EoMT/DINOv3, FPN/MiT-B4),
-        while <strong>7 Classes</strong> uses a separately trained <strong>Mask2Former (Swin-B)</strong> model.</p>
-        <p>The <strong>7-class model</strong> separates Vascular Region into <strong>Bundle Sheath</strong> and
-        <strong>Vascular Tissue</strong>, and Mesophyll into <strong>Palisade Mesophyll</strong> and
-        <strong>Spongy Mesophyll</strong>. Background, Epidermis, and Air Space are included in both versions.</p>
-        <p><strong>Features:</strong> Upload a single image or a multi-slice TIFF stack to visualize tissue segmentation and export area statistics.
+        <p>Automatically segment leaf X-ray micro-CT scans (single slices or multi-slice TIFF stacks) using transformer-based models, visualize tissue masks, and export area/volume statistics.
         &nbsp;·&nbsp; <a href="https://github.com/WorasitSangjan/WebApp-Leaf-microCT-Segmentation/blob/main/MANUAL.md" target="_blank">📖 User Manual</a></p>
+        <ul class="header-list">
+            <li><strong>5 Classes</strong> <em>(4 models: Mask2Former/Swin-B, SegFormer-B4, EoMT/DINOv3, FPN/MiT-B4)</em> — Background, Epidermis, Vascular Region, Mesophyll, and Air Space.</li>
+            <li><strong>7 Classes</strong> <em>(Mask2Former/Swin-B)</em> — Further splits Vascular Region into <em>Bundle Sheath</em> &amp; <em>Vascular Tissue</em>, and Mesophyll into <em>Palisade</em> &amp; <em>Spongy Mesophyll</em>.</li>
+        </ul>
         <div class="deployment-block">
             <p>
                 <strong>Deployment Options:</strong> For accelerated processing, please run this application via:

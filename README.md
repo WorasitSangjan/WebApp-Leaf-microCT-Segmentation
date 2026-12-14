@@ -166,7 +166,7 @@ It was trained with the datasets from [Leaf CT Hub](https://leafcthub.github.io/
 - **Weights repo**: [WorasitSangjan/Leaf-CT-Segmentation-Model](https://huggingface.co/WorasitSangjan/Leaf-CT-Segmentation-Model)
 - Weights download lazily from the HuggingFace Hub the first time a model is selected, then are cached. The `.pth` files must be uploaded to the weights repo with the exact filenames above.
 
-- ---
+---
 
 ## Contact
 
