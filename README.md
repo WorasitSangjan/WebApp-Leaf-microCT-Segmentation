@@ -76,7 +76,7 @@ source venv/bin/activate
 
 # On Windows:
 python -m venv venv
-venv\\Scripts\\activate
+venv\Scripts\activate
 ```
 
 **3. Install requirements**
