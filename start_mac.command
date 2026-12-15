@@ -71,7 +71,7 @@ APPLESCRIPT
   /usr/bin/tar -xzf "$archive" -C "$setup_dir" "$uv_target/uv"
   uv="$setup_dir/$uv_target/uv"
 
-  "$uv" venv --no-config --allow-existing --managed-python --python 3.11 .venv
+  "$uv" venv --no-config --clear --managed-python --python 3.11 .venv
   "$uv" pip install --no-config --python "$python" -r requirements.txt
   if ! ready; then
     printf 'Some libraries are missing after setup.\n' >&2

@@ -89,9 +89,14 @@ function Install-App {
         $env:UV_PYTHON_INSTALL_REGISTRY = '0'
         $env:UV_PYTHON_INSTALL_BIN = '0'
 
-        Invoke-Uv $uv venv --no-config --allow-existing --managed-python --python 3.11 .venv
-        # auto: installs the NVIDIA GPU version of PyTorch when an NVIDIA GPU is present, otherwise the CPU version.
-        Invoke-Uv $uv pip install --no-config --torch-backend auto --python $Python -r requirements.txt
+        # Start from a clean environment, so a broken earlier setup is replaced.
+        Invoke-Uv $uv venv --no-config --clear --managed-python --python 3.11 .venv
+        # NVIDIA GPU found: install the NVIDIA (CUDA) version of PyTorch. Otherwise the CPU version.
+        # (Other GPUs, such as Intel or AMD graphics, are not used by the app.)
+        $torchBackend = 'cpu'
+        if (Get-Command nvidia-smi.exe -ErrorAction SilentlyContinue) { $torchBackend = 'auto' }
+        Write-Host "Installing PyTorch for: $(if ($torchBackend -eq 'cpu') { 'CPU' } else { 'NVIDIA GPU' })"
+        Invoke-Uv $uv pip install --no-config --torch-backend $torchBackend --python $Python -r requirements.txt
         if (-not (Test-AppReady -Python $Python)) { throw 'Some libraries are missing after setup.' }
     }
     finally {
