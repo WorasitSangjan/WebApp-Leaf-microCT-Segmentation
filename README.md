@@ -50,7 +50,7 @@ Run on a free T4 GPU:
 
 **What you need:** an **Apple silicon Mac** (M1 or newer) or a **64-bit Windows PC**, an internet connection for the first setup, and about **6 GB of free disk space**. *An M-chip Mac or an NVIDIA GPU on Windows makes the app faster, and setup uses them automatically.*
 
-**1. Download the app.** At the top of this page, click **Code** > **Download ZIP**. On Mac, double-click the ZIP. On Windows, right-click the ZIP and choose **Extract All**.
+**1. Download the app:** [⬇️ **Download the ZIP**](https://github.com/WorasitSangjan/WebApp-Leaf-microCT-Segmentation/archive/refs/heads/main.zip). On Mac, double-click the ZIP. On Windows, right-click the ZIP and choose **Extract All**.
 
 **2. Double-click the launcher** in the unzipped folder:
 

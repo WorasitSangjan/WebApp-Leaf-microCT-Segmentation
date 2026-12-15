@@ -82,7 +82,7 @@ Processing runs on a shared CPU server. Inference is functional but slower than 
 
 **Works on:** Apple silicon Macs (M1 or newer) and 64-bit Windows PCs. About 6 GB of free disk space.
 
-1. On the GitHub page, click **Code** > **Download ZIP**, then unzip it.
+1. [Download the ZIP](https://github.com/WorasitSangjan/WebApp-Leaf-microCT-Segmentation/archive/refs/heads/main.zip), then unzip it.
 2. In the unzipped folder, double-click **`start_mac.command`** (Mac) or **`start_windows.bat`** (Windows).
 3. Choose **Install** when asked. The first setup downloads Python and the libraries into the app folder and takes a few minutes.
 4. The app opens in your web browser. Keep the launcher window open while you work; close it to stop the app.
