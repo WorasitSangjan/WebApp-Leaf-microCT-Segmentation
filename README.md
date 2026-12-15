@@ -50,16 +50,17 @@ Run on a free T4 GPU:
 
 For users who prefer to run the application on their own computers instead of the cloud, follow these detailed steps using your computer's **Terminal** (Mac/Linux) or **Command Prompt / PowerShell** (Windows).
 
-**What you need:**
-- **Python 3.10 or newer** (3.11 recommended) — [Download Python](https://www.python.org/downloads/). Check with `python3 --version`. *Mac users: the built-in Python is 3.9, which is too old, so install 3.11 from python.org.*
-- **Git** — [Download Git](https://git-scm.com/downloads). *(Or click "Code" > "Download ZIP" at the top of this page.)*
-- About **5 GB of free disk space**, and internet the first time you run a model.
-
-**Speed:** The app runs on any computer. An **NVIDIA GPU** or an **Apple M-chip Mac** makes it much faster (used automatically). No GPU? Use **Google Colab (Option 2)**. *Windows + NVIDIA GPU: install the GPU version of PyTorch from [pytorch.org](https://pytorch.org/get-started/locally/) before step 3.*
+**What you need:** about **5 GB of free disk space**. *Tip: an NVIDIA GPU or an Apple M-chip Mac makes the app faster. No GPU? Use Google Colab (Option 2).*
 
 **Step-by-step Instructions:**
 
-**1. Download the repository**
+**1. Install Python 3.11 (one time only)**
+- **Mac and Windows:** download the Python 3.11 installer from [python.org](https://www.python.org/downloads/), open it, and click through the installer. Then close and reopen your Terminal / Command Prompt.
+- **Linux:** Python is usually already installed (version 3.10 or newer is fine).
+
+You also need **Git** ([Download Git](https://git-scm.com/downloads)). Mac users usually have it already. *(No Git? Click "Code" > "Download ZIP" at the top of this page instead.)*
+
+**2. Download the repository**
 Open your Terminal or Command Prompt and run the following commands:
 ```bash
 # Optional: Move to your Desktop first so the resulting folder is easy to find
@@ -75,40 +76,39 @@ cd WebApp-Leaf-microCT-Segmentation
 > cd WebApp-Leaf-microCT-Segmentation-main
 > ```
 
-**2. Create an isolated Python environment**
-This prevents dependency conflicts with other Python software on your computer:
+**3. Create an isolated Python environment**
 ```bash
-# On Mac (use the version you installed, e.g. python3.12):
+# On Mac:
 python3.11 -m venv venv
 source venv/bin/activate
+
+# On Windows:
+py -3.11 -m venv venv
+venv\Scripts\activate
 
 # On Linux:
 python3 -m venv venv
 source venv/bin/activate
-
-# On Windows:
-python -m venv venv
-venv\Scripts\activate
 ```
 
-> If `pip install` in step 3 says `No matching distribution found for gradio==6.11.0`, your Python is too old. Delete the `venv` folder and repeat step 2 with Python 3.11 (Linux: `python3.11`, Windows: `py -3.11`).
-
-**3. Install requirements**
+**4. Install requirements**
 With the environment activated, download the necessary packages:
 ```bash
-pip install -r requirements.txt
+pip install --no-cache-dir -r requirements.txt
 ```
 
-**4. Start the application**
+**5. Start the application**
 Run the main script to start the web server:
 ```bash
 python app.py
 ```
 
-**5. Open the app**
+**6. Open the app**
 Once the terminal says `Running on local URL:  http://127.0.0.1:7860`, open your web browser (Chrome, Firefox, Safari, Edge) and go to that address. The first time you click **Run Segmentation**, the app downloads the selected model (about 1.7 GB for Mask2Former), so the first run takes a minute or two longer.
 
 > **To stop the application:** Go back to your terminal window and press `Ctrl + C`.
+
+> **To uninstall:** delete the `WebApp-Leaf-microCT-Segmentation` folder. Everything the app installed or downloaded (the Python packages and the models) is inside it. Python itself stays on your computer for other programs; remove it like any other app if you no longer need it.
 
 ## Features
 - **Single Image** — upload a PNG/JPG/TIF and run segmentation

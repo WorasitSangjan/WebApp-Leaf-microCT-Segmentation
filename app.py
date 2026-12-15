@@ -16,6 +16,12 @@ import os
 # Must be set before torch is imported. Has no effect on other computers.
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 
+# Keep every download inside this folder (models/), so deleting the folder removes everything.
+# Not on Hugging Face Spaces, which manage their own storage.
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+if not os.environ.get("SPACE_ID"):
+    os.environ.setdefault("HF_HOME", os.path.join(APP_DIR, "models", "huggingface"))
+
 import gradio as gr
 import torch
 import torch.nn as nn
@@ -275,7 +281,11 @@ def get_model(name, scheme="5"):
             else:
                 from huggingface_hub import hf_hub_download
                 print(f"Downloading {filename} from {MODEL_REPO}...")
-                model_path = hf_hub_download(repo_id=MODEL_REPO, filename=filename)
+                if os.environ.get("SPACE_ID"):
+                    model_path = hf_hub_download(repo_id=MODEL_REPO, filename=filename)
+                else:   # save into models/ so the next start uses the local copy above
+                    model_path = hf_hub_download(repo_id=MODEL_REPO, filename=filename,
+                                                 local_dir=os.path.dirname(local_path))
             model      = builder(cfg["num_classes"])
             checkpoint = torch.load(model_path, map_location=DEVICE, weights_only=False)
             state_dict = checkpoint.get("model_state_dict", checkpoint)
