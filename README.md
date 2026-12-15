@@ -51,8 +51,30 @@ Run on a free T4 GPU:
 For users who prefer to run the application on their own computers instead of the cloud, follow these detailed steps using your computer's **Terminal** (Mac/Linux) or **Command Prompt / PowerShell** (Windows).
 
 **Prerequisites:**
-- Ensure you have **Python 3.10 or newer** installed ([Download Python](https://www.python.org/downloads/)).
+- Ensure you have **Python 3.10 or newer** installed ([Download Python](https://www.python.org/downloads/)). Python 3.11 is recommended.
+  - Check your version with `python3 --version` (Mac/Linux) or `python --version` (Windows).
+  - **Mac users:** macOS comes with Python 3.9, which is too old. If you see `Python 3.9.x`, install Python 3.11 from [python.org](https://www.python.org/downloads/), then use `python3.11` instead of `python3` in step 2.
+- About **5 GB of free disk space** (PyTorch and its libraries are large) and **8 GB of RAM** recommended.
+- **A GPU is optional.** The app runs on a normal CPU (slower). On Apple Silicon Macs (M1 and newer) it uses the Mac's GPU automatically. On Windows, the standard install is CPU-only; to use an NVIDIA GPU, install the CUDA version of PyTorch from [pytorch.org](https://pytorch.org/get-started/locally/) before step 3.
+- An internet connection the first time you run a model (the app downloads it from Hugging Face).
 - Ensure you have **Git** installed ([Download Git](https://git-scm.com/downloads)). *(Alternatively, you can click "Code" > "Download ZIP" at the top of this page and extract it).*
+
+**For faster processing (recommended hardware):**
+
+| Hardware | Speed | Notes |
+|---|---|---|
+| NVIDIA GPU (Windows/Linux) | Fastest | About 2 to 21 s per slice on a T4 GPU, depending on image size and model. Install the CUDA version of PyTorch from [pytorch.org](https://pytorch.org/get-started/locally/) before step 3. A GPU with 8 GB of memory or more is recommended. |
+| Apple Silicon Mac (M1 or newer) | Fast | The app uses the Mac's GPU automatically. No extra setup. |
+| CPU only (any computer) | Slow | Works, but a single slice can take a few minutes. Fine for trying the app; use a GPU or Google Colab (Option 2) for many slices or stacks. |
+
+No GPU? **Google Colab (Option 2)** gives you a free T4 GPU in the browser.
+
+**Do I need to set anything up for my GPU?**
+- **Apple Silicon Mac:** No. Use a Python built for Apple Silicon (the python.org installer is).
+- **NVIDIA GPU on Linux:** No. Just keep your NVIDIA driver up to date.
+- **NVIDIA GPU on Windows:** Yes, one extra command. After step 2, install the GPU version of PyTorch with the command that [pytorch.org](https://pytorch.org/get-started/locally/) gives you (choose *Pip*, *Windows* and a *CUDA* version), then continue with step 3. Keep your NVIDIA driver up to date; you do not need to install the CUDA Toolkit separately.
+
+To check what the app is using, look at the terminal after your first **Run Segmentation**: it prints `loaded on cuda` (NVIDIA GPU), `loaded on mps` (Apple Silicon GPU) or `loaded on cpu`.
 
 **Step-by-step Instructions:**
 
@@ -67,7 +89,7 @@ git clone https://github.com/WorasitSangjan/WebApp-Leaf-microCT-Segmentation.git
 cd WebApp-Leaf-microCT-Segmentation
 ```
 
-> **Downloaded the ZIP instead?** Unzip it, then move into the unzipped folder. GitHub adds `-main` to its name:
+> **Only if you downloaded the ZIP instead of using `git clone`:** unzip it, then move into the unzipped folder. GitHub adds `-main` to its name:
 > ```bash
 > cd WebApp-Leaf-microCT-Segmentation-main
 > ```
@@ -84,6 +106,25 @@ python -m venv venv
 venv\Scripts\activate
 ```
 
+Then check that the environment uses Python 3.10 or newer:
+```bash
+python --version
+```
+
+> **Seeing Python 3.9 or older?** Delete the environment and create it again with a newer Python, for example Python 3.11:
+> ```bash
+> # Mac/Linux
+> rm -rf venv
+> python3.11 -m venv venv
+> source venv/bin/activate
+>
+> # Windows (Command Prompt)
+> rmdir /s /q venv
+> py -3.11 -m venv venv
+> venv\Scripts\activate
+> ```
+> If `pip install` in step 3 says `No matching distribution found for gradio==6.11.0`, this is the cause.
+
 **3. Install requirements**
 With the environment activated, download the necessary packages:
 ```bash
@@ -97,7 +138,7 @@ python app.py
 ```
 
 **5. Open the app**
-Once the terminal says `Running on local URL:  http://127.0.0.1:7860/`, open your favorite web browser (Chrome, Firefox, Safari) and navigate to that link!
+Once the terminal says `Running on local URL:  http://127.0.0.1:7860`, open your web browser (Chrome, Firefox, Safari, Edge) and go to that address. The first time you click **Run Segmentation**, the app downloads the selected model (a few hundred MB), so the first run takes longer.
 
 > **To stop the application:** Go back to your terminal window and press `Ctrl + C`.
 

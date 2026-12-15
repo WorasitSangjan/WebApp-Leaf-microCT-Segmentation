@@ -11,6 +11,11 @@ def _suppress_invalid_fd(unraisable):
     sys.__unraisablehook__(unraisable)
 sys.unraisablehook = _suppress_invalid_fd
 
+import os
+# Apple Silicon Macs: run any operation the Mac GPU (MPS) does not support on the CPU instead of failing.
+# Must be set before torch is imported. Has no effect on other computers.
+os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
+
 import gradio as gr
 import torch
 import torch.nn as nn
@@ -1130,8 +1135,10 @@ blocks_kwargs = {
     "head": goatcounter_head,
 }
 
+# On Hugging Face Spaces (which sets SPACE_ID) the app must listen on all addresses (0.0.0.0).
+# Anywhere else, keep it private to this computer (127.0.0.1); Colab's share link still works.
 launch_kwargs = {
-    "server_name": "0.0.0.0",
+    "server_name": "0.0.0.0" if os.environ.get("SPACE_ID") else "127.0.0.1",
     "server_port": 7860,
     "ssr_mode": False,
     "debug": False,
