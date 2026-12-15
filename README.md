@@ -46,13 +46,30 @@ Run on a free T4 GPU:
 3. Click **Run All**
 4. Click the `gradio.live` link that appears
 
-### Option 3 — Run Locally (Python 3.10+)
+### Option 3 — Run on Your Own Computer (double-click)
 
-For users who prefer to run the application on their own computers instead of the cloud, follow these detailed steps using your computer's **Terminal** (Mac/Linux) or **Command Prompt / PowerShell** (Windows).
+**What you need:** an **Apple silicon Mac** (M1 or newer) or a **64-bit Windows PC**, an internet connection for the first setup, and about **6 GB of free disk space**. *An M-chip Mac or an NVIDIA GPU on Windows makes the app faster, and setup uses them automatically.*
 
-**What you need:** about **5 GB of free disk space**. *Tip: an NVIDIA GPU or an Apple M-chip Mac makes the app faster. No GPU? Use Google Colab (Option 2).*
+**1. Download the app.** At the top of this page, click **Code** > **Download ZIP**. On Mac, double-click the ZIP. On Windows, right-click the ZIP and choose **Extract All**.
 
-**Step-by-step Instructions:**
+**2. Double-click the launcher** in the unzipped folder:
+
+| Computer | Double-click |
+| --- | --- |
+| Mac (M1 or newer) | `start_mac.command` |
+| Windows | `start_windows.bat` |
+
+**3. Choose Install** when asked. The first time, the launcher downloads Python and the libraries into the app folder. This takes a few minutes.
+
+- *Mac says it can't open the file?* Open **System Settings** > **Privacy & Security**, scroll down and click **Open Anyway** ([Apple's help page](https://support.apple.com/en-us/102445)).
+- *Windows shows "Windows protected your PC"?* Click **More info** > **Run anyway**.
+
+**4. Use the app.** It opens in your web browser. Keep the launcher window open while you work, and close it to stop the app. The first time you click **Run Segmentation**, the app downloads the model (about 1.7 GB), so that run takes a minute or two longer. Next time, just double-click the launcher again; it opens straight away.
+
+> **To uninstall:** delete the app folder. Python, the libraries and the models are all inside it.
+
+<details>
+<summary><b>Linux, or setting up with the command line instead</b></summary>
 
 **1. Install Python 3.11 (one time only)**
 Copy and paste the commands for your computer into Terminal / Command Prompt.
@@ -121,7 +138,7 @@ Once the terminal says `Running on local URL:  http://127.0.0.1:7860`, open your
 
 > **To stop the application:** Go back to your terminal window and press `Ctrl + C`.
 
-> **To uninstall:** delete the `WebApp-Leaf-microCT-Segmentation` folder. Everything the app installed or downloaded (the Python packages and the models) is inside it. Python itself stays on your computer for other programs; remove it like any other app if you no longer need it.
+</details>
 
 ## Features
 - **Single Image** — upload a PNG/JPG/TIF and run segmentation

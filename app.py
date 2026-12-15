@@ -1149,10 +1149,15 @@ blocks_kwargs = {
 # Anywhere else, keep it private to this computer (127.0.0.1); Colab's share link still works.
 launch_kwargs = {
     "server_name": "0.0.0.0" if os.environ.get("SPACE_ID") else "127.0.0.1",
-    "server_port": 7860,
     "ssr_mode": False,
     "debug": False,
 }
+if os.environ.get("SPACE_ID"):
+    launch_kwargs["server_port"] = 7860
+# Elsewhere Gradio uses port 7860, or the next free port if 7860 is busy.
+# The double-click launchers (start_mac.command / start_windows.bat) open the browser automatically.
+if os.environ.get("LEAFCT_OPEN_BROWSER"):
+    launch_kwargs["inbrowser"] = True
 
 
 def build_section(scheme: str):

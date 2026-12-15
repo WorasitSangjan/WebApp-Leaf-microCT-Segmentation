@@ -76,41 +76,18 @@ Processing runs on a shared CPU server. Inference is functional but slower than 
 
 ---
 
-### 2.3 Option 3 — Run Locally (Python 3.10+)
+### 2.3 Option 3 — Run on Your Own Computer (double-click)
 
 > **Best for:** Offline use, institutional data that cannot leave your machine, repeated large-batch processing.
 
-**Prerequisites:**
-- Python 3.10+: [https://www.python.org/downloads/](https://www.python.org/downloads/)
-- Git: [https://git-scm.com/downloads/](https://git-scm.com/downloads/)
+**Works on:** Apple silicon Macs (M1 or newer) and 64-bit Windows PCs. About 6 GB of free disk space.
 
-**Step 1 — Download the repository**
-```bash
-git clone https://github.com/WorasitSangjan/WebApp-Leaf-microCT-Segmentation.git
-cd WebApp-Leaf-microCT-Segmentation
-```
+1. On the GitHub page, click **Code** > **Download ZIP**, then unzip it.
+2. In the unzipped folder, double-click **`start_mac.command`** (Mac) or **`start_windows.bat`** (Windows).
+3. Choose **Install** when asked. The first setup downloads Python and the libraries into the app folder and takes a few minutes.
+4. The app opens in your web browser. Keep the launcher window open while you work; close it to stop the app.
 
-**Step 2 — Create a virtual environment**
-```bash
-# Mac / Linux
-python3 -m venv venv && source venv/bin/activate
-
-# Windows
-python -m venv venv && venv\Scripts\activate
-```
-
-**Step 3 — Install dependencies**
-```bash
-pip install -r requirements.txt
-```
-
-**Step 4 — Start the application**
-```bash
-python app.py
-```
-
-When the terminal shows `Running on local URL: http://127.0.0.1:7860/`, open that address in your browser.  
-Press `Ctrl+C` to stop the application.
+To uninstall, delete the app folder. For Linux, or to set up with the command line, see the [README](README.md).
 
 ---
 

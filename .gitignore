@@ -185,3 +185,6 @@ cython_debug/
 .cursorindexingignore
 examples/.DS_Store
 .DS_Store
+
+# Python and downloads installed by start_mac.command / start_windows.bat
+.leafct/
