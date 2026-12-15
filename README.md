@@ -67,6 +67,11 @@ git clone https://github.com/WorasitSangjan/WebApp-Leaf-microCT-Segmentation.git
 cd WebApp-Leaf-microCT-Segmentation
 ```
 
+> **Downloaded the ZIP instead?** Unzip it, then move into the unzipped folder. GitHub adds `-main` to its name:
+> ```bash
+> cd WebApp-Leaf-microCT-Segmentation-main
+> ```
+
 **2. Create an isolated Python environment**
 This prevents dependency conflicts with other Python software on your computer:
 ```bash
