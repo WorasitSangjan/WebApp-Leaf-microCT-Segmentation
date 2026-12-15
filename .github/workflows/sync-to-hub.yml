@@ -18,5 +18,9 @@ jobs:
         run: |
           git config user.email "action@github.com"
           git config user.name "GitHub Action"
+          # Hugging Face only accepts images through Git LFS, while GitHub keeps them as normal
+          # files so a plain clone or ZIP works. Convert them in this temporary copy only.
+          git lfs install
+          git lfs migrate import --everything --include="*.png,*.jpg,*.jpeg,*.tif,*.tiff" --yes
           git remote add space https://WorasitSangjan:$HF_TOKEN@huggingface.co/spaces/WorasitSangjan/Leaf-CT-Segmentation
           git push space main:main --force
