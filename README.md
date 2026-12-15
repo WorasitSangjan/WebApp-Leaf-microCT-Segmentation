@@ -55,8 +55,21 @@ For users who prefer to run the application on their own computers instead of th
 **Step-by-step Instructions:**
 
 **1. Install Python 3.11 (one time only)**
-- **Mac and Windows:** download the Python 3.11 installer from [python.org](https://www.python.org/downloads/), open it, and click through the installer. Then close and reopen your Terminal / Command Prompt.
-- **Linux:** Python is usually already installed (version 3.10 or newer is fine).
+Copy and paste the commands for your computer into Terminal / Command Prompt.
+
+```bash
+# On Mac (it will ask for your Mac password; nothing shows while you type, which is normal):
+cd ~/Downloads
+curl -O https://www.python.org/ftp/python/3.11.9/python-3.11.9-macos11.pkg
+sudo installer -pkg python-3.11.9-macos11.pkg -target /
+
+# On Windows:
+winget install -e --id Python.Python.3.11
+
+# On Linux (Ubuntu/Debian):
+sudo apt install -y python3 python3-venv
+```
+Then **close and reopen** your Terminal / Command Prompt. *(Prefer clicking? Download the Python 3.11 installer from [python.org](https://www.python.org/downloads/) instead.)*
 
 You also need **Git** ([Download Git](https://git-scm.com/downloads)). Mac users usually have it already. *(No Git? Click "Code" > "Download ZIP" at the top of this page instead.)*
 
