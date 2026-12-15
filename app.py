@@ -1356,7 +1356,7 @@ with gr.Blocks(**blocks_kwargs) as demo:
             <p>
                 <strong>Deployment Options:</strong> For accelerated processing, please run this application via:
                 <a href="https://colab.research.google.com/github/WorasitSangjan/WebApp-Leaf-microCT-Segmentation/blob/main/run_colab.ipynb" target="_blank">Google Colab (GPU)</a> |
-                <a href="https://github.com/WorasitSangjan/WebApp-Leaf-microCT-Segmentation#option-3--run-locally-python-310" target="_blank">Your Local Computer</a>
+                <a href="https://github.com/WorasitSangjan/WebApp-Leaf-microCT-Segmentation#option-3--your-local-computer" target="_blank">Your Local Computer</a>
             </p>
         </div>
         <div class="deployment-block">

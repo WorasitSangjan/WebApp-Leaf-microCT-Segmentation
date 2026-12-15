@@ -46,97 +46,33 @@ Run on a free T4 GPU:
 3. Click **Run All**
 4. Click the `gradio.live` link that appears
 
-### Option 3 — Run on Your Own Computer (double-click)
+### Option 3 — Your Local Computer
+Run the app offline on a Mac with an M-chip or a 64-bit Windows PC (about 6 GB of free disk space). A GPU is found and used automatically.
 
-**What you need:** an **Apple silicon Mac** (M1 or newer) or a **64-bit Windows PC**, an internet connection for the first setup, and about **6 GB of free disk space**. *An M-chip Mac or an NVIDIA GPU on Windows makes the app faster, and setup uses them automatically.*
+1. [⬇️ **Download the ZIP**](https://github.com/WorasitSangjan/WebApp-Leaf-microCT-Segmentation/archive/refs/heads/main.zip) and unzip it
+2. Double-click `start_mac.command` (Mac) or `start_windows.bat` (Windows)
+3. Click **Install** (first time only, takes a few minutes)
+4. The app opens in your browser. Keep the launcher window open while you work
 
-**1. Download the app:** [⬇️ **Download the ZIP**](https://github.com/WorasitSangjan/WebApp-Leaf-microCT-Segmentation/archive/refs/heads/main.zip). On Mac, double-click the ZIP. On Windows, right-click the ZIP and choose **Extract All**.
+> **Blocked the first time?** Mac: System Settings → Privacy & Security → **Open Anyway**. Windows: **More info** → **Run anyway**.
 
-**2. Double-click the launcher** in the unzipped folder:
-
-| Computer | Double-click |
-| --- | --- |
-| Mac (M1 or newer) | `start_mac.command` |
-| Windows | `start_windows.bat` |
-
-**3. Choose Install** when asked. The first time, the launcher downloads Python and the libraries into the app folder. This takes a few minutes.
-
-- *Mac says it can't open the file?* Open **System Settings** > **Privacy & Security**, scroll down and click **Open Anyway** ([Apple's help page](https://support.apple.com/en-us/102445)).
-- *Windows shows "Windows protected your PC"?* Click **More info** > **Run anyway**.
-
-**4. Use the app.** It opens in your web browser. Keep the launcher window open while you work, and close it to stop the app. The first time you click **Run Segmentation**, the app downloads the model (about 1.7 GB), so that run takes a minute or two longer. Next time, just double-click the launcher again; it opens straight away.
-
-> **To uninstall:** delete the app folder. Python, the libraries and the models are all inside it.
+The first segmentation downloads the model (about 1.7 GB). To uninstall, delete the folder.
 
 <details>
-<summary><b>Linux, or setting up with the command line instead</b></summary>
+<summary><b>Linux or command-line setup</b></summary>
 
-**1. Install Python 3.11 (one time only)**
-Copy and paste the commands for your computer into Terminal / Command Prompt.
+Needs Python 3.10+ and Git. On Mac, first install Python 3.11 from [python.org](https://www.python.org/downloads/) and use `python3.11` instead of `python3`; on Windows, use `py -3.11`.
 
 ```bash
-# On Mac (it will ask for your Mac password; nothing shows while you type, which is normal):
-cd ~/Downloads
-curl -O https://www.python.org/ftp/python/3.11.9/python-3.11.9-macos11.pkg
-sudo installer -pkg python-3.11.9-macos11.pkg -target /
-
-# On Windows:
-winget install -e --id Python.Python.3.11
-
-# On Linux (Ubuntu/Debian):
-sudo apt install -y python3 python3-venv
-```
-Then **close and reopen** your Terminal / Command Prompt. *(Prefer clicking? Download the Python 3.11 installer from [python.org](https://www.python.org/downloads/) instead.)*
-
-You also need **Git** ([Download Git](https://git-scm.com/downloads)). Mac users usually have it already. *(No Git? Click "Code" > "Download ZIP" at the top of this page instead.)*
-
-**2. Download the repository**
-Open your Terminal or Command Prompt and run the following commands:
-```bash
-# Optional: Move to your Desktop first so the resulting folder is easy to find
-cd Desktop
-
-# Download the repository
 git clone https://github.com/WorasitSangjan/WebApp-Leaf-microCT-Segmentation.git
 cd WebApp-Leaf-microCT-Segmentation
-```
-
-> **Only if you downloaded the ZIP instead of using `git clone`:** unzip it, then move into the unzipped folder. GitHub adds `-main` to its name:
-> ```bash
-> cd WebApp-Leaf-microCT-Segmentation-main
-> ```
-
-**3. Create an isolated Python environment**
-```bash
-# On Mac:
-python3.11 -m venv venv
-source venv/bin/activate
-
-# On Windows:
-py -3.11 -m venv venv
-venv\Scripts\activate
-
-# On Linux:
 python3 -m venv venv
-source venv/bin/activate
-```
-
-**4. Install requirements**
-With the environment activated, download the necessary packages:
-```bash
+source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install --no-cache-dir -r requirements.txt
-```
-
-**5. Start the application**
-Run the main script to start the web server:
-```bash
 python app.py
 ```
 
-**6. Open the app**
-Once the terminal says `Running on local URL:  http://127.0.0.1:7860`, open your web browser (Chrome, Firefox, Safari, Edge) and go to that address. The first time you click **Run Segmentation**, the app downloads the selected model (about 1.7 GB for Mask2Former), so the first run takes a minute or two longer.
-
-> **To stop the application:** Go back to your terminal window and press `Ctrl + C`.
+Then open `http://127.0.0.1:7860` in your browser. Press `Ctrl + C` to stop.
 
 </details>
 

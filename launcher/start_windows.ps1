@@ -121,7 +121,8 @@ try {
     Write-Host 'Keep this window open while you work. Close it to stop the app.'
     $env:LEAFCT_OPEN_BROWSER = '1'
     & $python -B -u app.py @appArguments
-    exit $LASTEXITCODE
+    if ($LASTEXITCODE -ne 0) { throw "The app stopped with exit code $LASTEXITCODE." }
+    exit 0
 }
 catch {
     [Console]::Error.WriteLine($_.Exception.Message)
