@@ -42,12 +42,12 @@ Run on a free T4 GPU:
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/WorasitSangjan/WebApp-Leaf-microCT-Segmentation/blob/main/run_colab.ipynb)
 
 1. Click the "Open in Colab" button above 
-2. In the Google Colab notebook, set runtime to **T4 GPU** (Runtime → Change runtime type)
+2. In the Google Colab notebook, set the runtime to **T4 GPU** (Runtime → Change runtime type)
 3. Click **Run All**
 4. Click the `gradio.live` link that appears
 
 ### Option 3 — Your Local Computer
-Run the app offline on a Mac with an M-chip or a 64-bit Windows PC (about 6 GB of free disk space). A GPU is found and used automatically.
+Run the app offline on a Mac with an M-chip or a 64-bit Windows PC (about 6 GB of free disk space). The app automatically finds and uses a GPU.
 
 1. [⬇️ **Download the ZIP**](https://github.com/WorasitSangjan/WebApp-Leaf-microCT-Segmentation/archive/refs/heads/main.zip) and unzip it
 2. Double-click `start_mac.command` (Mac) or `start_windows.bat` (Windows)
@@ -56,7 +56,7 @@ Run the app offline on a Mac with an M-chip or a 64-bit Windows PC (about 6 GB o
 
 > **Blocked the first time?** Mac: System Settings → Privacy & Security → **Open Anyway**. Windows: **More info** → **Run anyway**.
 
-The first segmentation downloads the model (about 1.7 GB). To uninstall, delete the folder.
+The first segmentation downloads the model (about 1.7 GB for Mask2Former), so the first run will take time. To uninstall, delete the folder.
 
 <details>
 <summary><b>Linux or command-line setup</b></summary>
