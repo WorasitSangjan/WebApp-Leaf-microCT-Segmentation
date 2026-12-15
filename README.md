@@ -78,7 +78,7 @@ cd WebApp-Leaf-microCT-Segmentation
 **2. Create an isolated Python environment**
 This prevents dependency conflicts with other Python software on your computer:
 ```bash
-# On Mac:
+# On Mac (use the version you installed, e.g. python3.12):
 python3.11 -m venv venv
 source venv/bin/activate
 
@@ -106,7 +106,7 @@ python app.py
 ```
 
 **5. Open the app**
-Once the terminal says `Running on local URL:  http://127.0.0.1:7860`, open your web browser (Chrome, Firefox, Safari, Edge) and go to that address. The first time you click **Run Segmentation**, the app downloads the selected model (a few hundred MB), so the first run takes longer.
+Once the terminal says `Running on local URL:  http://127.0.0.1:7860`, open your web browser (Chrome, Firefox, Safari, Edge) and go to that address. The first time you click **Run Segmentation**, the app downloads the selected model (about 1.7 GB for Mask2Former), so the first run takes a minute or two longer.
 
 > **To stop the application:** Go back to your terminal window and press `Ctrl + C`.
 
