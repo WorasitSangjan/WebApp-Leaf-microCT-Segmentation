@@ -78,7 +78,11 @@ cd WebApp-Leaf-microCT-Segmentation
 **2. Create an isolated Python environment**
 This prevents dependency conflicts with other Python software on your computer:
 ```bash
-# On Mac/Linux:
+# On Mac:
+python3.11 -m venv venv
+source venv/bin/activate
+
+# On Linux:
 python3 -m venv venv
 source venv/bin/activate
 
@@ -87,7 +91,7 @@ python -m venv venv
 venv\Scripts\activate
 ```
 
-> If `pip install` in step 3 says `No matching distribution found for gradio==6.11.0`, your Python is too old. Delete the `venv` folder and repeat step 2 with `python3.11` instead of `python3` (Windows: `py -3.11`).
+> If `pip install` in step 3 says `No matching distribution found for gradio==6.11.0`, your Python is too old. Delete the `venv` folder and repeat step 2 with Python 3.11 (Linux: `python3.11`, Windows: `py -3.11`).
 
 **3. Install requirements**
 With the environment activated, download the necessary packages:
