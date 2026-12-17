@@ -1347,7 +1347,8 @@ with gr.Blocks(**blocks_kwargs) as demo:
              alt="" width="1" height="1" style="position:absolute; left:-9999px; width:1px; height:1px;">
         <h1>Leaf CT Scan Segmentation</h1>
         <p>Automatically segment leaf X-ray micro-CT scans (single slices or multi-slice TIFF stacks) using transformer-based models, visualize tissue masks, and export area/volume statistics.
-        &nbsp;·&nbsp; <a href="https://github.com/WorasitSangjan/WebApp-Leaf-microCT-Segmentation/blob/main/MANUAL.md" target="_blank">📖 User Manual</a></p>
+        &nbsp;·&nbsp; <a href="https://github.com/WorasitSangjan/WebApp-Leaf-microCT-Segmentation/blob/main/MANUAL.md" target="_blank">📖 User Manual</a>
+        &nbsp;·&nbsp; <a href="https://youtu.be/huEzQsK42t4" target="_blank">▶ Video tutorial</a></p>
         <ul class="header-list">
             <li><strong>5 Classes</strong> <em>(4 models: Mask2Former/Swin-B, SegFormer-B4, EoMT/DINOv3, FPN/MiT-B4)</em> — Background, Epidermis, Vascular Region, Mesophyll, and Air Space.</li>
             <li><strong>7 Classes</strong> <em>(Mask2Former/Swin-B)</em> — Further splits Vascular Region into <em>Bundle Sheath</em> &amp; <em>Vascular Tissue</em>, and Mesophyll into <em>Palisade</em> &amp; <em>Spongy Mesophyll</em>.</li>

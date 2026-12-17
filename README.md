@@ -30,6 +30,12 @@ Web application for automatic leaf micro-CT scan segmentation with transformer-b
 
 📖 **[User Manual](./MANUAL.md)** — full step-by-step guide for all deployment options, outputs, and troubleshooting.
 
+▶ **Video tutorial** — how to use the app online, on Google Colab, and on your own Windows PC or Mac (4 min):
+
+[![Leaf CT Segmentation App video tutorial](https://img.youtube.com/vi/huEzQsK42t4/maxresdefault.jpg)](https://youtu.be/huEzQsK42t4)
+
+*Looking for data? Watch the [Leaf CT Hub tour](https://youtu.be/Zh4mUfBQLsw) (2 min).*
+
 ## How to Run
 
 ### Option 1 — HuggingFace Spaces (CPU)
